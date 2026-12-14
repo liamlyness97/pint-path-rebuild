@@ -1,0 +1,1 @@
+ALTER TABLE "crawl" RENAME TO "pint-path";
