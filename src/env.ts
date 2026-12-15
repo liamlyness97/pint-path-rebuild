@@ -2,5 +2,6 @@ import { defineEnvVars } from '@sveltejs/kit/env';
 
 export const variables = defineEnvVars({
 	DATABASE_URL: { description: 'The database connection string.' },
-	BETTER_AUTH_SECRET: { description: 'Secret used by better auth' }
+	BETTER_AUTH_SECRET: { description: 'Secret used by better auth' },
+	MAPBOX_TOKEN: { description: 'Mapbox search token' }
 });

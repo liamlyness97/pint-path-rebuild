@@ -13,14 +13,14 @@
 	});
 </script>
 
-<div class="flex w-full items-center justify-between gap-20 px-10 py-2">
-	<a class="h-20" href={resolve('/home')}>
+<div class="flex w-full items-center justify-between gap-20 px-4">
+	<a class="h-18" href={resolve('/home')}>
 		<img class="h-full w-full object-contain" src="/pintpath.svg" alt="PintPath" />
 	</a>
 	<form class="w-full" action="">
 		<input
 			type="text"
-			class="w-full rounded-full bg-neutral-100 px-8 py-3"
+			class="w-full rounded-full border-none bg-neutral-100 px-6 py-2"
 			placeholder="Search pint paths..."
 		/>
 	</form>
@@ -46,7 +46,7 @@
 		</form>
 	</nav>
 	<div
-		class="font-moderustic flex h-12 w-12 shrink-0 items-center justify-center rounded-full bg-ppBlue font-bold text-white"
+		class="font-moderustic flex h-10 w-10 shrink-0 items-center justify-center rounded-full bg-ppBlue font-bold text-white"
 	>
 		{user.initial}
 	</div>

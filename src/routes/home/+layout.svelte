@@ -32,7 +32,7 @@
 <div class="flex h-screen w-full flex-col overflow-hidden">
 	<NavBar />
 
-	<div class="relative min-h-0 flex-1">
+	<div class="relative z-20 min-h-0 flex-1">
 		<div bind:this={container} class="h-full w-full bg-ppBlue"></div>
 
 		<div class="pointer-events-none absolute inset-0 z-10">
