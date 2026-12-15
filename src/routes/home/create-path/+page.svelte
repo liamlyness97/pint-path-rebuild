@@ -38,8 +38,6 @@
 
 		pubs.push(pub);
 		pubSearch.clear();
-		MapSettings.center = [Number(pub.long), Number(pub.lat)];
-		MapSettings.zoom = 16;
 	}
 
 	function removePub(mapboxId: string) {
@@ -48,14 +46,16 @@
 
 	// Markers follow the pubs list, so the two can never drift apart
 	$effect(() => {
+		MapSettings.fitMarkers = true;
 		mapMarkers.features = pubs.map((pub, index): Feature => ({
 			type: 'feature',
-			properties: { id: index + 1, title: pub.name, iconSize: [53, 80] },
+			properties: { id: index + 1, title: pub.name, iconSize: [26.5, 40] },
 			geometry: { type: 'Point', coordinates: [Number(pub.long), Number(pub.lat)] }
 		}));
 
 		return () => {
 			mapMarkers.features = [];
+			MapSettings.fitMarkers = false;
 		};
 	});
 </script>

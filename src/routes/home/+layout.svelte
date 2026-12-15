@@ -6,7 +6,8 @@
 	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
-	import { Map, setWorkerUrl, Marker } from 'maplibre-gl';
+	import 'maplibre-gl/dist/maplibre-gl.css';
+	import { LngLatBounds, Map, setWorkerUrl, Marker } from 'maplibre-gl';
 	import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 	import { onMount } from 'svelte';
 
@@ -17,17 +18,37 @@
 
 	beforeNavigate(() => {
 		MapSettings.routing = false;
+		MapSettings.fitMarkers = false;
 	});
 
+	let map = $state.raw<Map>();
+
 	onMount(() => {
-		const map = new Map({
+		map = new Map({
 			container,
 			style: 'https://api.maptiler.com/maps/streets-v2/style.json?key=9cDINCOorz5lJlUPCldA',
-			center: [-1.55, 52.84],
+			center: MapSettings.center as [number, number],
 			zoom: MapSettings.zoom
 		});
 
-		mapMarkers.features.forEach((point) => {
+		return () => {
+			map?.remove();
+			map = undefined;
+		};
+	});
+
+	// Fly to the centre/zoom whenever they are changed (e.g. a location is selected)
+	$effect(() => {
+		const center = MapSettings.center as [number, number];
+		const zoom = MapSettings.zoom;
+		map?.flyTo({ center, zoom });
+	});
+
+	// Re-draw the markers whenever mapMarkers.features changes
+	$effect(() => {
+		if (!map) return;
+
+		const markers = mapMarkers.features.map((point) => {
 			const el = document.createElement('div');
 			el.className = 'marker';
 			el.style.backgroundImage = `url(/map-icon.svg)`;
@@ -35,26 +56,30 @@
 			el.style.backgroundRepeat = 'no-repeat';
 			el.style.width = `${point.properties.iconSize[0]}px`;
 			el.style.height = `${point.properties.iconSize[1]}px`;
+			el.style.cursor = 'pointer';
 
 			el.addEventListener('click', () => {
-				/* PathInfo.show = true;
-				PathInfo.title = point.properties.title;
-				PathInfo.price = 'Average';
-				PathInfo.pubs = 5;
-				PathInfo.length = '2.2km';
-				MapSettings.center = point.geometry.coordinates;
-				MapSettings.zoom = 14; */
 				goto(resolve(`/home/feed/${point.properties.id}`));
 			});
 
-			el.addEventListener('mouseover', () => {
-				el.style.cursor = 'pointer';
-			});
-
-			new Marker({ element: el }).setLngLat(point.geometry.coordinates).addTo(map);
+			return new Marker({ element: el })
+				.setLngLat(point.geometry.coordinates as [number, number])
+				.addTo(map!);
 		});
 
-		return () => map.remove();
+		if (MapSettings.fitMarkers && markers.length > 0) {
+			const bounds = new LngLatBounds();
+			markers.forEach((marker) => bounds.extend(marker.getLngLat()));
+
+			// Keep markers clear of the create-path panel on the left (a quarter of the width)
+			// and allow for the marker icons, which are ~40px tall
+			map.fitBounds(bounds, {
+				padding: { top: 60, bottom: 60, right: 60, left: container.clientWidth / 4 + 60 },
+				maxZoom: 16
+			});
+		}
+
+		return () => markers.forEach((marker) => marker.remove());
 	});
 </script>
 
