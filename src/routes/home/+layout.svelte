@@ -1,10 +1,12 @@
 <script lang="ts">
 	import { MapSettings } from '#lib/components/map/MapSettings.svelte.ts';
+	import { mapMarkers } from '#lib/components/map/Markers.svelte.ts';
 	import NavBar from '#lib/components/ui/NavBar.svelte';
-	import { beforeNavigate } from '$app/navigation';
+	import { beforeNavigate, goto } from '$app/navigation';
+	import { resolve } from '$app/paths';
 	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
-	import { Map, setWorkerUrl } from 'maplibre-gl';
+	import { Map, setWorkerUrl, Marker } from 'maplibre-gl';
 	import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 	import { onMount } from 'svelte';
 
@@ -23,6 +25,33 @@
 			style: 'https://api.maptiler.com/maps/streets-v2/style.json?key=9cDINCOorz5lJlUPCldA',
 			center: [-1.55, 52.84],
 			zoom: MapSettings.zoom
+		});
+
+		mapMarkers.features.forEach((point) => {
+			const el = document.createElement('div');
+			el.className = 'marker';
+			el.style.backgroundImage = `url(/map-icon.svg)`;
+			el.style.backgroundSize = 'cover';
+			el.style.backgroundRepeat = 'no-repeat';
+			el.style.width = `${point.properties.iconSize[0]}px`;
+			el.style.height = `${point.properties.iconSize[1]}px`;
+
+			el.addEventListener('click', () => {
+				/* PathInfo.show = true;
+				PathInfo.title = point.properties.title;
+				PathInfo.price = 'Average';
+				PathInfo.pubs = 5;
+				PathInfo.length = '2.2km';
+				MapSettings.center = point.geometry.coordinates;
+				MapSettings.zoom = 14; */
+				goto(resolve(`/home/feed/${point.properties.id}`));
+			});
+
+			el.addEventListener('mouseover', () => {
+				el.style.cursor = 'pointer';
+			});
+
+			new Marker({ element: el }).setLngLat(point.geometry.coordinates).addTo(map);
 		});
 
 		return () => map.remove();

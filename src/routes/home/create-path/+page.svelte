@@ -1,65 +1,75 @@
 <script lang="ts">
 	import Field from '#lib/components/forms/Field.svelte';
 	import { MapSettings } from '#lib/components/map/MapSettings.svelte.ts';
+	import { mapMarkers, type Feature } from '#lib/components/map/Markers.svelte.ts';
+	import {
+		searchLocations,
+		searchPubs,
+		toPub,
+		type LocationResult,
+		type PubResult
+	} from '#lib/components/map/Mapbox.svelte.ts';
+	import type { Pub } from '#lib/schemas/pub.ts';
+	import { createSearch } from '#lib/components/map/Search.svelte.ts';
 	import { enhance } from '$app/forms';
+	import { cubicOut } from 'svelte/easing';
+	import { fly } from 'svelte/transition';
 	import type { PageProps } from './$types';
-
-	type GeocodeFeature = {
-		properties: {
-			full_address: string;
-			coordinates: { latitude: number; longitude: number };
-		};
-	};
 
 	let { form }: PageProps = $props();
 
-	let locTerm = $state('');
-	let locRes = $state<GeocodeFeature[]>([]);
-	let location = $state<string | null>(null);
-	let locLat = $state<number | null>(null);
-	let locLong = $state<number | null>(null);
+	const locationSearch = createSearch(searchLocations);
+	const pubSearch = createSearch(searchPubs);
 
-	let timer: ReturnType<typeof setTimeout>;
+	let location = $state<{ name: string; lat: number; long: number } | null>(null);
+	let pubs = $state<Pub[]>([]);
 
-	// Wait for a pause in typing before searching
-	function onLocationInput() {
-		clearTimeout(timer);
-		if (locTerm.trim() === '') {
-			locRes = [];
-			return;
-		}
-		timer = setTimeout(locationSearch, 300);
-	}
-
-	async function locationSearch() {
-		const params = new URLSearchParams({
-			q: locTerm,
-			proximity: 'ip',
-			types: 'region,district,place,neighborhood,locality',
-			access_token:
-				'REMOVED_USE_MAPBOX_TOKEN_ENV'
-		});
-		const req = await fetch(`https://api.mapbox.com/search/geocode/v6/forward?${params}`);
-		const res = (await req.json()) as { features: GeocodeFeature[] };
-		locRes = res.features;
-	}
-
-	function selectLocation(loc: string, lat: number, long: number) {
-		location = loc;
-		locLat = lat;
-		locLong = long;
-		locRes = [];
-		MapSettings.center = [long, lat];
+	function selectLocation(result: LocationResult) {
+		const { full_address, coordinates } = result.properties;
+		location = { name: full_address, lat: coordinates.latitude, long: coordinates.longitude };
+		locationSearch.clear();
+		MapSettings.center = [coordinates.longitude, coordinates.latitude];
 		MapSettings.zoom = 14;
 	}
+
+	function addPub(result: PubResult) {
+		const pub = toPub(result);
+		if (pubs.some((p) => p.mapboxId === pub.mapboxId)) return;
+
+		pubs.push(pub);
+		pubSearch.clear();
+		MapSettings.center = [Number(pub.long), Number(pub.lat)];
+		MapSettings.zoom = 16;
+	}
+
+	function removePub(mapboxId: string) {
+		pubs = pubs.filter((pub) => pub.mapboxId !== mapboxId);
+	}
+
+	// Markers follow the pubs list, so the two can never drift apart
+	$effect(() => {
+		mapMarkers.features = pubs.map((pub, index): Feature => ({
+			type: 'feature',
+			properties: { id: index + 1, title: pub.name, iconSize: [53, 80] },
+			geometry: { type: 'Point', coordinates: [Number(pub.long), Number(pub.lat)] }
+		}));
+
+		return () => {
+			mapMarkers.features = [];
+		};
+	});
 </script>
 
 <div class="pointer-events-auto absolute top-0 left-0 z-50 flex h-full w-1/4 p-4">
 	<div class="relative flex h-full w-full flex-col gap-4 rounded-2xl bg-white p-8">
-		<div>
-			<p class="text-2xl font-bold text-ppBlue">Create a PintPath</p>
-		</div>
-		<form method="POST" class="relative z-50 mt-4 flex flex-col gap-2 bg-ppBlue p-4" use:enhance>
+		<p class="text-2xl font-bold text-ppBlue">Create a PintPath</p>
+
+		<form
+			method="POST"
+			action="/home/create-path?/createPath"
+			class="relative z-50 mt-4 flex flex-col gap-2 bg-ppBlue p-4"
+			use:enhance
+		>
 			<Field
 				label="Title"
 				name="title"
@@ -76,7 +86,8 @@
 				placeholder="Enter a description"
 				type="text"
 			/>
-			<div class="grid">
+
+			<div class="relative grid">
 				<label for="location"><span class="font-semibold text-white">Location</span></label>
 				{#if location === null}
 					<input
@@ -84,37 +95,90 @@
 						placeholder="Set a location for your path"
 						autocomplete="off"
 						class="mt-2 w-full rounded-lg bg-neutral-100 px-3 py-2 placeholder:text-sm"
-						bind:value={locTerm}
-						oninput={onLocationInput}
+						bind:value={locationSearch.term}
+						oninput={locationSearch.input}
 					/>
-					{#if locRes.length > 0}
+					{#if locationSearch.results.length > 0}
 						<div
 							class="absolute top-full left-0 z-30 flex w-full flex-col rounded-lg bg-white shadow"
 						>
-							{#each locRes as res (res.properties.full_address)}
+							{#each locationSearch.results as result (result.properties.full_address)}
 								<button
 									type="button"
 									class="rounded-lg p-2 text-left duration-200 hover:bg-indigo-100"
-									onclick={() =>
-										selectLocation(
-											res.properties.full_address,
-											res.properties.coordinates.latitude,
-											res.properties.coordinates.longitude
-										)}
+									onclick={() => selectLocation(result)}
 								>
-									{res.properties.full_address}
+									{result.properties.full_address}
 								</button>
 							{/each}
 						</div>
 					{/if}
 				{:else}
-					<p class="rounded-xl py-2 font-medium text-white">{location}</p>
+					<div class="mt-2 flex items-center justify-between gap-2 text-white">
+						<p class="font-medium">{location.name}</p>
+						<button type="button" class="text-sm underline" onclick={() => (location = null)}>
+							Change
+						</button>
+					</div>
 				{/if}
 			</div>
-			<input type="hidden" name="location" value={location} />
-			<input type="hidden" name="locLat" bind:value={locLat} />
-			<input type="hidden" name="locLong" bind:value={locLong} />
-			<!-- Pubs Section Fields -->
+
+			<div class="relative grid">
+				<label for="pub"><span class="font-semibold text-white">Pubs</span></label>
+				<input
+					id="pub"
+					placeholder="Select pubs for your path"
+					autocomplete="off"
+					class="mt-2 w-full rounded-lg bg-neutral-100 px-3 py-2 placeholder:text-sm"
+					bind:value={pubSearch.term}
+					oninput={pubSearch.input}
+				/>
+				{#if pubSearch.results.length > 0}
+					<div
+						class="absolute top-full left-0 z-30 flex w-full flex-col rounded-lg bg-white shadow"
+					>
+						{#each pubSearch.results as result (result.properties.mapbox_id)}
+							<button
+								type="button"
+								class="rounded-lg p-2 text-left duration-200 hover:bg-indigo-100"
+								onclick={() => addPub(result)}
+							>
+								{result.properties.name} - {result.properties.place_formatted}
+							</button>
+						{/each}
+					</div>
+				{/if}
+
+				<ol class="mt-5 list-decimal">
+					{#each pubs as pub (pub.mapboxId)}
+						<li
+							transition:fly={{ duration: 500, x: -20, easing: cubicOut }}
+							class="list-inside rounded-lg py-2 font-semibold text-white"
+						>
+							{pub.name} - {pub.address1}
+							<button
+								type="button"
+								class="ml-2 text-sm font-normal underline"
+								aria-label="Remove {pub.name}"
+								onclick={() => removePub(pub.mapboxId)}
+							>
+								Remove
+							</button>
+						</li>
+					{/each}
+				</ol>
+			</div>
+
+			<input type="hidden" name="location" value={location?.name ?? ''} />
+			<input type="hidden" name="locLat" value={location?.lat ?? ''} />
+			<input type="hidden" name="locLong" value={location?.long ?? ''} />
+			<input type="hidden" name="pubs" value={JSON.stringify(pubs)} />
+			<button
+				class="text-pintpath relative z-10 mt-3 rounded-xl bg-white px-5 py-3 font-semibold"
+				type="submit"
+			>
+				Create Crawl
+			</button>
 		</form>
 	</div>
 </div>

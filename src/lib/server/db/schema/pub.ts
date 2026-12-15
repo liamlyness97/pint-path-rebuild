@@ -3,9 +3,7 @@ import { pgTable, text, timestamp } from "drizzle-orm/pg-core";
 export const pub = pgTable('pub', {
     id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
     name: text('name').notNull(),
-    address1: text('address_1'),
-    address2: text('address_2'),
-    address3: text('address_3'),
+    address: text('address').notNull(),
     city: text('city').notNull(),
     postcode: text('postcode').notNull(),
     country: text('country').notNull(),
