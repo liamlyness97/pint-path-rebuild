@@ -155,7 +155,7 @@
 							transition:fly={{ duration: 500, x: -20, easing: cubicOut }}
 							class="list-inside rounded-lg py-2 font-semibold text-white"
 						>
-							{pub.name} - {pub.address1}
+							{pub.name} - {pub.address}
 							<button
 								type="button"
 								class="ml-2 text-sm font-normal underline"
@@ -168,6 +168,12 @@
 					{/each}
 				</ol>
 			</div>
+
+			{#each [form?.errors?.location, form?.errors?.pubs] as errs}
+				{#each errs ?? [] as err}
+					<p class="text-sm text-red-200">{err}</p>
+				{/each}
+			{/each}
 
 			<input type="hidden" name="location" value={location?.name ?? ''} />
 			<input type="hidden" name="locLat" value={location?.lat ?? ''} />

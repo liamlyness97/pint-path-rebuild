@@ -1,6 +1,6 @@
 export function createSearch<T>(
     fetcher: (term: string, signal: AbortSignal) => Promise<T[]>,
-    delay: 300
+    delay = 300
 ) {
     let term = $state('');
     let results = $state<T[]>([]);

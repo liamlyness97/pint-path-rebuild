@@ -3,7 +3,7 @@ import type { Pub } from '#lib/schemas/pub.ts';
 
 type Coordinates = { latitude: number; longitude: number };
 
-export type LocationResults = {
+export type LocationResult = {
     properties: { full_address: string; coordinates: Coordinates }
 }
 
@@ -56,12 +56,12 @@ export function searchPubs(term: string, signal: AbortSignal) {
 export function toPub({ properties }: PubResult): Pub {
 	return {
 		name: properties.name,
-		address: properties.address,
-		city: properties.context?.place?.name,
-		postcode: properties.context?.postcode?.name,
-		country: properties.context?.country?.name,
-		lat: properties.coordinates.latitude,
-		long: properties.coordinates.longitude,
+		address: properties.address ?? properties.place_formatted ?? '',
+		city: properties.context?.place?.name ?? '',
+		postcode: properties.context?.postcode?.name ?? '',
+		country: properties.context?.country?.name ?? '',
+		lat: String(properties.coordinates.latitude),
+		long: String(properties.coordinates.longitude),
 		mapboxId: properties.mapbox_id
 	};
 }
