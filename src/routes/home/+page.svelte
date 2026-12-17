@@ -24,20 +24,25 @@
 </script>
 
 <!-- TODO: Design the layout that will be in the place of this -->
-<div class="pointer-events-auto absolute top-0 left-0 z-50 flex h-full w-1/4 p-4">
-	<div class="relative flex max-h-full w-full flex-col gap-8 rounded-2xl bg-white p-8">
+<div class="pointer-events-auto absolute top-0 left-0 z-50 flex h-full w-1/2">
+	<div class="relative flex max-h-full w-full flex-col gap-8 bg-white p-8">
 		<p class="text-2xl font-bold text-ppBlue">Explore</p>
-		<div class="flex flex-col gap-4">
+		<div class="grid grid-cols-2 gap-4">
 			{#each data.explorePaths as path (path.id)}
-				<button
-					onclick={() => focusOnPath(path.locLat, path.locLong)}
-					class="flex cursor-pointer flex-col gap-2 rounded border border-ppBlue/50 p-4 text-left"
-				>
-					<p class="text-xl">{path.title}</p>
-					<div class="flex gap-2 text-sm">
-						<p>{path.location}</p>
+				<div class="flex flex-col gap-4">
+					<div class="flex h-75 w-full items-center justify-center rounded-xl bg-gray-200">
+						<p>Photo</p>
 					</div>
-				</button>
+					<button
+						onclick={() => focusOnPath(path.locLat, path.locLong)}
+						class="flex cursor-pointer flex-col gap-2 text-left"
+					>
+						<p class="text-xl">{path.title}</p>
+						<div class="flex gap-2 text-sm">
+							<p>{path.location}</p>
+						</div>
+					</button>
+				</div>
 			{/each}
 		</div>
 	</div>
