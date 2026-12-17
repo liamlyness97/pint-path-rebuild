@@ -60,14 +60,14 @@
 	});
 </script>
 
-<div class="pointer-events-auto absolute top-0 left-0 z-50 flex h-full w-1/4 p-4">
-	<div class="relative flex h-full w-full flex-col gap-4 rounded-2xl bg-white p-8">
-		<p class="text-2xl font-bold text-ppBlue">Create a PintPath</p>
+<div class="pointer-events-auto absolute top-0 left-0 z-50 flex h-full w-1/4">
+	<div class="relative flex h-full w-full flex-col gap-4 bg-white p-8">
+		<p class="text-2xl font-semibold text-blue-950">Create a PintPath</p>
 
 		<form
 			method="POST"
 			action="/home/create-path?/createPath"
-			class="relative z-50 mt-4 flex flex-col gap-2 bg-ppBlue p-4"
+			class="relative z-50 mt-4 flex flex-col gap-2"
 			use:enhance
 		>
 			<Field
@@ -78,23 +78,15 @@
 				placeholder="Enter a title for your path"
 				type="text"
 			/>
-			<Field
-				label="Description"
-				name="description"
-				value={form?.values?.description ?? ''}
-				errors={form?.errors?.description}
-				placeholder="Enter a description"
-				type="text"
-			/>
 
 			<div class="relative grid">
-				<label for="location"><span class="font-semibold text-white">Location</span></label>
+				<label for="location"><span class="font-semibold text-blue-950">Location</span></label>
 				{#if location === null}
 					<input
 						id="location"
 						placeholder="Set a location for your path"
 						autocomplete="off"
-						class="mt-2 w-full rounded-lg bg-neutral-100 px-3 py-2 placeholder:text-sm"
+						class="mt-2 w-full rounded-lg px-3 py-2 placeholder:text-sm"
 						bind:value={locationSearch.term}
 						oninput={locationSearch.input}
 					/>
@@ -114,7 +106,7 @@
 						</div>
 					{/if}
 				{:else}
-					<div class="mt-2 flex items-center justify-between gap-2 text-white">
+					<div class="mt-2 flex items-center justify-between gap-2 text-blue-950">
 						<p class="font-medium">{location.name}</p>
 						<button type="button" class="text-sm underline" onclick={() => (location = null)}>
 							Change
@@ -124,12 +116,12 @@
 			</div>
 
 			<div class="relative grid">
-				<label for="pub"><span class="font-semibold text-white">Pubs</span></label>
+				<label for="pub"><span class="font-semibold text-blue-950">Pubs</span></label>
 				<input
 					id="pub"
 					placeholder="Select pubs for your path"
 					autocomplete="off"
-					class="mt-2 w-full rounded-lg bg-neutral-100 px-3 py-2 placeholder:text-sm"
+					class="mt-2 w-full rounded-lg bg-white px-3 py-2 placeholder:text-sm"
 					bind:value={pubSearch.term}
 					oninput={pubSearch.input}
 				/>
@@ -148,25 +140,29 @@
 						{/each}
 					</div>
 				{/if}
-
-				<ol class="mt-5 list-decimal">
-					{#each pubs as pub (pub.mapboxId)}
-						<li
-							transition:fly={{ duration: 500, x: -20, easing: cubicOut }}
-							class="list-inside rounded-lg py-2 font-semibold text-white"
-						>
-							{pub.name} - {pub.address}
-							<button
-								type="button"
-								class="ml-2 text-sm font-normal underline"
-								aria-label="Remove {pub.name}"
-								onclick={() => removePub(pub.mapboxId)}
+				{#if pubs.length > 0}
+					<div class="mt-4 flex flex-col gap-2">
+						{#each pubs as pub (pub.mapboxId)}
+							<div
+								transition:fly={{ duration: 500, x: -20, easing: cubicOut }}
+								class="border-ppblue/20 flex list-inside items-center justify-between rounded-xl border p-3 font-semibold text-blue-950"
 							>
-								Remove
-							</button>
-						</li>
-					{/each}
-				</ol>
+								<div class="flex gap-2">
+									<p>1</p>
+									<p>{pub.name} - {pub.address}</p>
+								</div>
+								<button
+									type="button"
+									class="ml-2 self-end text-sm font-normal underline"
+									aria-label="Remove {pub.name}"
+									onclick={() => removePub(pub.mapboxId)}
+								>
+									x
+								</button>
+							</div>
+						{/each}
+					</div>
+				{/if}
 			</div>
 
 			{#each [form?.errors?.location, form?.errors?.pubs] as errs}
@@ -179,11 +175,19 @@
 			<input type="hidden" name="locLat" value={location?.lat ?? ''} />
 			<input type="hidden" name="locLong" value={location?.long ?? ''} />
 			<input type="hidden" name="pubs" value={JSON.stringify(pubs)} />
+			<Field
+				label="Description"
+				name="description"
+				value={form?.values?.description ?? ''}
+				errors={form?.errors?.description}
+				placeholder="Enter a description"
+				type="text"
+			/>
 			<button
-				class="text-pintpath relative z-10 mt-3 rounded-xl bg-white px-5 py-3 font-semibold"
+				class="relative z-10 mt-3 rounded-xl bg-ppBlue px-5 py-3 font-semibold text-white"
 				type="submit"
 			>
-				Create Crawl
+				Publish path
 			</button>
 		</form>
 	</div>
