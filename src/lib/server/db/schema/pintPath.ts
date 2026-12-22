@@ -1,6 +1,7 @@
 import { integer, pgTable, text, timestamp } from "drizzle-orm/pg-core";
 import { pub } from "./pub";
 import { user } from "./auth";
+import { relations } from "drizzle-orm";
 
 export const pintPath = pgTable('pint-path', {
     id: text('id').primaryKey().$defaultFn(() => crypto.randomUUID()),
@@ -21,3 +22,22 @@ export const pathStop = pgTable('path_stop', {
     pubId: text('pub_id').notNull().references(() => pub.id, { onDelete: 'cascade' }),
     position: integer('position').notNull()
 })
+
+export const pintPathRelations = relations(pintPath, ({ one, many }) => ({
+    startingPub: one(pub, {
+        fields: [pintPath.startingPub],
+        references: [pub.id],
+    }),
+    stops: many(pathStop),
+}));
+
+export const pathStopRelations = relations(pathStop, ({ one }) => ({
+    path: one(pintPath, {
+        fields: [pathStop.pathId],
+        references: [pintPath.id],
+    }),
+    pub: one(pub, {
+        fields: [pathStop.pubId],
+        references: [pub.id],
+    }),
+}));
