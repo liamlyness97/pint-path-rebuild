@@ -9,6 +9,7 @@
 
 	$effect(() => {
 		MapSettings.fitMarkers = true;
+		MapSettings.routing = true;
 		mapMarkers.features = pubs.map((pub, index) => ({
 			type: 'feature',
 			properties: { id: index + 1, title: pub.name, iconSize: [26.5, 40] },
@@ -18,6 +19,7 @@
 		return () => {
 			mapMarkers.features = [];
 			MapSettings.fitMarkers = false;
+			MapSettings.routing = false;
 		};
 	});
 </script>

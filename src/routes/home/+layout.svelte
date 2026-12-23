@@ -2,12 +2,12 @@
 	import { MapSettings } from '#lib/components/map/MapSettings.svelte.ts';
 	import { mapMarkers, markerEvents } from '#lib/components/map/Markers.svelte.ts';
 	import NavBar from '#lib/components/ui/NavBar.svelte';
-	import { beforeNavigate, goto } from '$app/navigation';
-	import { resolve } from '$app/paths';
+	import { beforeNavigate } from '$app/navigation';
 	import { page } from '$app/state';
 	import type { LayoutProps } from './$types';
 	import 'maplibre-gl/dist/maplibre-gl.css';
 	import { LngLatBounds, Map, setWorkerUrl, Marker } from 'maplibre-gl';
+	import MapLibreGlDirections from '@maplibre/maplibre-gl-directions';
 	import workerUrl from 'maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url';
 	import { onMount } from 'svelte';
 
@@ -80,7 +80,35 @@
 			});
 		}
 
-		return () => markers.forEach((marker) => marker.remove());
+		return () => {
+			markers.forEach((marker) => marker.remove());
+		};
+	});
+
+	// Draw the walking route between the markers while routing is enabled
+	$effect(() => {
+		if (!map || !MapSettings.routing) return;
+
+		const currentMap = map;
+		const waypoints = mapMarkers.features.map(
+			(point) => point.geometry.coordinates as [number, number]
+		);
+		const profiles = waypoints.map(() => 'foot');
+		let directions: MapLibreGlDirections | undefined;
+
+		const start = () => {
+			directions = new MapLibreGlDirections(currentMap);
+			directions.interactive = false;
+			void directions.setWaypoints(waypoints, profiles);
+		};
+
+		if (currentMap.isStyleLoaded()) start();
+		else currentMap.once('load', start);
+
+		return () => {
+			currentMap.off('load', start);
+			directions?.destroy();
+		};
 	});
 </script>
 
