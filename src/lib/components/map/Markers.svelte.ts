@@ -23,3 +23,7 @@ export const mapMarkers: Markers = $state({
     type: 'FeatureCollection',
     features: []
 })
+
+export const markerEvents = $state<{ onClick: ((feature: Feature) => void) | null }>({
+    onClick: null
+})

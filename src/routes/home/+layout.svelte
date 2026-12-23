@@ -1,6 +1,6 @@
 <script lang="ts">
 	import { MapSettings } from '#lib/components/map/MapSettings.svelte.ts';
-	import { mapMarkers } from '#lib/components/map/Markers.svelte.ts';
+	import { mapMarkers, markerEvents } from '#lib/components/map/Markers.svelte.ts';
 	import NavBar from '#lib/components/ui/NavBar.svelte';
 	import { beforeNavigate, goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
@@ -58,8 +58,9 @@
 			el.style.height = `${point.properties.iconSize[1]}px`;
 			el.style.cursor = 'pointer';
 
-			el.addEventListener('click', () => {
-				goto(resolve(`/home/feed/${point.properties.id}`));
+			el.addEventListener('click', (e) => {
+				e.stopPropagation();
+				markerEvents.onClick?.(point);
 			});
 
 			return new Marker({ element: el })

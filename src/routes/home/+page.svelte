@@ -1,15 +1,32 @@
 <script lang="ts">
 	import { MapSettings } from '#lib/components/map/MapSettings.svelte.ts';
-	import { mapMarkers } from '#lib/components/map/Markers.svelte.ts';
+	import { mapMarkers, markerEvents } from '#lib/components/map/Markers.svelte.ts';
 	import { goto } from '$app/navigation';
 	import { resolve } from '$app/paths';
+	import { onMount } from 'svelte';
 	import type { PageProps } from './$types';
 
 	let { data }: PageProps = $props();
 
+	let focusedPaths = $derived(data.explorePaths);
+
 	function focusOnPath(lat: string, long: string) {
 		MapSettings.center = [Number(long), Number(lat)];
 	}
+
+	function focusOnLocation(lat: string, long: string) {
+		MapSettings.center = [Number(long), Number(lat)];
+		focusedPaths = data.explorePaths.filter((path) => path.locLat === lat && path.locLong === long);
+	}
+
+	onMount(() => {
+		markerEvents.onClick = (feature) => {
+			focusOnLocation(
+				String(feature.geometry.coordinates[1]),
+				String(feature.geometry.coordinates[0])
+			);
+		};
+	});
 
 	$effect(() => {
 		// TODO: Focus on the path when icon is clicked
@@ -30,7 +47,7 @@
 	<div class="relative flex max-h-full w-full flex-col gap-8 bg-white p-8">
 		<p class="text-2xl font-bold text-ppBlue">Explore</p>
 		<div class="grid grid-cols-2 gap-4">
-			{#each data.explorePaths as path (path.id)}
+			{#each focusedPaths as path (path.id)}
 				<div class="flex flex-col gap-4">
 					<div class="flex h-50 w-full items-center justify-center rounded-xl bg-gray-200">
 						<p>Photo</p>
